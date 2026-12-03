@@ -82,6 +82,16 @@ c.add(buf, 1, 1, "x")
 c.clear()
 assert(#c.list() == 0)
 
+-- yank: absolute path:line / path:lines, no agent needed
+require("rex-relay.rex").with_agent = function() error("yank needed an agent") end
+vim.api.nvim_set_current_buf(buf)
+r.yank(3, 3)
+assert(vim.fn.getreg('"') == "/p/f.lua:3", vim.fn.getreg('"'))
+r.yank(2, 4)
+assert(vim.fn.getreg('"') == "/p/f.lua:2-4", vim.fn.getreg('"'))
+vim.cmd("Relay yank")
+assert(vim.fn.getreg('"') == "/p/f.lua:" .. vim.fn.line("."), vim.fn.getreg('"'))
+
 -- Neo-tree: ref sends node paths (no lines); line-based commands refuse
 assert(c.location("/p/dir", nil, nil, "/p") == "dir")
 local rows = { { path = "/p/dir" }, { name = "(empty)" }, { path = "/p/a.lua" } }
@@ -97,6 +107,8 @@ vim.api.nvim_set_current_buf(tree)
 vim.bo.filetype = "neo-tree"
 r.ref(1, 3)
 assert(sent == "dir a.lua ", vim.inspect(sent))
+r.yank(1, 3)
+assert(vim.fn.getreg('"') == "/p/dir /p/a.lua", vim.fn.getreg('"'))
 sent = nil
 r.ref(2, 2)
 assert(sent == nil, "sent for a row without a path")
@@ -120,4 +132,6 @@ sent = nil
 r.ref(1, 2)
 assert(sent == "sub ", vim.inspect(sent))
 r.comment(1, 1)
+r.yank(1, 2)
+assert(vim.fn.getreg('"') == "/p/sub", vim.fn.getreg('"'))
 print("ok")

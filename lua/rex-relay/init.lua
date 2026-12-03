@@ -65,15 +65,34 @@ local function no_lines()
   return in_tree()
 end
 
--- Drop `path:line ` at the agent's cursor; never submits. In Neo-tree, drop the
--- paths of the selected nodes instead (also the Snacks explorer). With focus, also move Rex's focus to the
--- agent so you can keep typing there.
-function M.ref(s, e, focus)
+-- What ref and yank point at: the buffer's file with lines s..e, or in a file
+-- tree the selected nodes' paths with no lines. Warns and returns nil if none.
+local function targets(s, e)
   local paths = in_tree() and trees[vim.bo.filetype](s, e) or { vim.api.nvim_buf_get_name(0) }
   if #paths == 0 or paths[1] == "" then
     return vim.notify("rex-relay: " .. (in_tree() and "no file here" or "buffer has no file"), vim.log.levels.WARN)
   end
   if in_tree() then s, e = nil, nil end
+  return paths, s, e
+end
+
+-- Copy `/abs/path:line` (or the tree's absolute paths) to the clipboard and the
+-- unnamed register. Needs no Rex or agent.
+function M.yank(s, e)
+  local paths, s, e = targets(s, e)
+  if not paths then return end
+  local text = table.concat(vim.tbl_map(function(p) return comments.location(p, s, e) end, paths), " ")
+  vim.fn.setreg('"', text)
+  pcall(vim.fn.setreg, "+", text) -- no clipboard provider is not an error
+  vim.notify("rex-relay: yanked " .. text)
+end
+
+-- Drop `path:line ` at the agent's cursor; never submits. In Neo-tree, drop the
+-- paths of the selected nodes instead (also the Snacks explorer). With focus, also move Rex's focus to the
+-- agent so you can keep typing there.
+function M.ref(s, e, focus)
+  local paths, s, e = targets(s, e)
+  if not paths then return end
   rex.with_agent(function(a)
     local refs = vim.tbl_map(function(p) return comments.location(p, s, e, a.cwd) end, paths)
     if not write(a, table.concat(refs, " ") .. " ", false) or not focus then return end
@@ -161,6 +180,7 @@ end
 M.subcommands = {
   ref = function(o) M.ref(o.line1, o.line2) end,
   ["ref-focus"] = function(o) M.ref(o.line1, o.line2, true) end,
+  yank = function(o) M.yank(o.line1, o.line2) end,
   comment = function(o) M.comment(o.line1, o.line2) end,
   send = function() M.send(false) end,
   submit = function() M.send(true) end,
@@ -178,6 +198,8 @@ function M.setup(cfg)
   vim.keymap.set("x", p .. "I", ":Relay ref<cr>", { desc = "Relay: file:range to agent" })
   vim.keymap.set("n", p .. "i", "<cmd>Relay ref-focus<cr>", { desc = "Relay: file:line to agent, focus it" })
   vim.keymap.set("x", p .. "i", ":Relay ref-focus<cr>", { desc = "Relay: file:range to agent, focus it" })
+  vim.keymap.set("n", p .. "y", "<cmd>Relay yank<cr>", { desc = "Relay: yank abs path:line" })
+  vim.keymap.set("x", p .. "y", ":Relay yank<cr>", { desc = "Relay: yank abs path:range" })
   vim.keymap.set("n", p .. "c", "<cmd>Relay comment<cr>", { desc = "Relay: comment line" })
   vim.keymap.set("x", p .. "c", ":Relay comment<cr>", { desc = "Relay: comment selection" })
   vim.keymap.set("n", p .. "e", "<cmd>Relay edit<cr>", { desc = "Relay: edit comment here" })

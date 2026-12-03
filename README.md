@@ -46,6 +46,7 @@ opts = {
 | --- | --- | --- |
 | `<leader>aI` | `:[range]Relay ref` | type `path:12` (`path:12-20` for a range) at the agent's cursor; never submits |
 | `<leader>ai` | `:[range]Relay ref-focus` | same, then focus the agent's pane |
+| `<leader>ay` | `:[range]Relay yank` | copy the absolute `/path:12` (`/path:12-20`) to the clipboard, for agents outside Rex; needs no agent |
 | `<leader>ac` | `:[range]Relay comment` | comment the line / selection |
 | `<leader>ae` | `:Relay edit` | edit the comment under the cursor |
 | `<leader>ad` | `:Relay delete` | delete the comment under the cursor |
@@ -58,7 +59,7 @@ In `:Relay list`, `e` edits and `d` deletes the entry under the cursor.
 Edit and delete ask which one when several comments cover a line. Comments are kept in
 memory only and follow your edits. Paths are relative to
 the agent's working directory. In Neo-tree and the Snacks explorer, `ref` sends the paths of the
-selected files or folders (no line numbers). `comment`, `edit` and `delete`
+selected files or folders (no line numbers), and `yank` copies their absolute paths. `comment`, `edit` and `delete`
 don't work there. See `:help rex-relay`.
 
 ## How it works
